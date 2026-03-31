@@ -1,6 +1,6 @@
 from fastapi import APIRouter,UploadFile,File
 # from services.task_services import upload_file
-
+from schemas.resume_schema import RewriteRequest
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from services.task_services import extract_resume_text
 from services.task_services import structure_resume_text
@@ -14,6 +14,9 @@ from services.export_docx import export_resume_to_docx
 from services.export_pdf import export_resume_to_pdf
 from pydantic import BaseModel
 from typing import Dict
+import os
+import uuid
+from fastapi.responses import FileResponse
 
 router = APIRouter()
 
@@ -82,13 +85,12 @@ async def analyze_resume(job_title:str,
 # Now the variable defined is passed from the frontend ,as 
 # we already passed data in /analyze-resume route 
 
-class RewriteRequest(BaseModel):
-    structured_resume: Dict
-    job_description: str
-    issues: Dict
+
 
 @router.post("/rewrite-resume")
 async def rewrite_resume_endpoint(req: RewriteRequest):
+    print(req)
+    
     rewritten = await rewrite_resume(
         structured_resume=req.structured_resume,
         job_description=req.job_description,
@@ -98,8 +100,9 @@ async def rewrite_resume_endpoint(req: RewriteRequest):
     validation = validate_rewrite(req.structured_resume, rewritten)
 
     return {
+        "message":"Success",
         "rewritten_resume": rewritten,
-        "validation": validation
+        # "validation": validation
     }
 
 
@@ -111,9 +114,9 @@ async def download_resume(req: RewriteRequest, file_format: str = "docx"):
         issues=req.issues
     )
 
-    validation = validate_rewrite(req.structured_resume, rewritten)
-    if not validation["is_valid"]:
-        raise HTTPException(status_code=400, detail=validation["warnings"])
+    # validation = validate_rewrite(req.structured_resume, rewritten)
+    # if not validation["is_valid"]:
+    #     raise HTTPException(status_code=400, detail=validation["warnings"])
 
     os.makedirs("exports", exist_ok=True)
     file_id = str(uuid.uuid4())

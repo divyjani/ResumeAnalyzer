@@ -1,80 +1,102 @@
 import json
 from typing import Dict, List
 from langchain_core.output_parsers import StrOutputParser, JsonOutputParser
+from langchain_core.prompts import PromptTemplate
 from langchain_groq import ChatGroq
 from dotenv import load_dotenv
 
 
 load_dotenv()
 
-def build_rewrite_prompt(structured_resume: Dict, job_description: str, issues: Dict) -> str:
-    return f"""
-You are an expert resume rewriting assistant.
+def build_rewrite_prompt(structured_resume, job_description, issues):
 
-Your job:
-- Rewrite the resume to better match the job description
-- Improve wording, clarity, and ATS friendliness
-- Use strong action verbs
-- Keep the resume truthful
-- DO NOT invent experience, skills, degrees, companies, or projects
-- Only use information that already exists in the input
-- You may reorder, rephrase, and optimize content
-- Add missing keywords only if they are already supported by the input
-- Return only valid JSON
+    prompt_template = PromptTemplate.from_template("""
+    You are a professional AI Resume Rewriting Assistant.
 
-Input resume JSON:
-{json.dumps(structured_resume, indent=2)}
+    ## Objective
+    Rewrite the given resume to align with the provided job description while improving clarity, impact, and ATS compatibility.
 
-Job description:
-{job_description}
+    ## Strict Rules
+    - Do NOT add fake information (no new skills, projects, companies, or experience)
+    - Only rephrase, restructure, and optimize existing content
+    - Improve action verbs and readability
+    - Ensure ATS-friendly formatting (clear sections, bullet points)
+    - Add missing keywords ONLY if they are already implied in the input
+    - Keep content concise and professional
+    - Output MUST be valid JSON (no extra text, no explanation)
 
-Issues found:
-{json.dumps(issues, indent=2)}
+    ## Input Data
 
-Return JSON in this format:
-{{
-  "full_name": "",
-  "headline": "",
-  "summary": "",
-  "skills": [],
-  "experience": [
+    ### Resume (Structured JSON)
+    {structured_resume}
+
+    ### Job Description
+    {job_description}
+
+    ### Issues Identified
+    {issues}
+
+    ## Output Format (STRICT JSON)
+
+    Return ONLY this JSON structure:
+
     {{
-      "company": "",
-      "role": "",
-      "duration": "",
-      "description": []
+    "full_name": "",
+    "headline": "",
+    "summary": "",
+    "skills": [],
+    "experience": [
+        {{
+        "company": "",
+        "role": "",
+        "duration": "",
+        "description": []
+        }}
+    ],
+    "projects": [
+        {{
+        "name": "",
+        "description": "",
+        "technologies": []
+        }}
+    ],
+    "education": [],
+    "certifications": [],
+    "ats_notes": [],
+    "rewrite_notes": []
     }}
-  ],
-  "projects": [
-    {{
-      "name": "",
-      "description": "",
-      "technologies": []
-    }}
-  ],
-  "education": [],
-  "certifications": [],
-  "ats_notes": [],
-  "rewrite_notes": []
-}}
-"""
 
-
-async def call_llm(prompt: str) -> Dict:
+    ## Important
+    - Do NOT include any text before or after JSON
+    - Ensure valid JSON formatting (no trailing commas, proper quotes)
+    """)
 
     llm = ChatGroq(
-        model="llama-3.1-8b-instant",
-        temperature=0
-    )
-
-    parser = JsonOutputParser()
+            model="llama-3.1-8b-instant",
+            temperature=0
+        )
     
-    chain = prompt | llm | parser
+    parser = JsonOutputParser()
 
-    res = chain.invoke()
-    print(res)
+    chain = prompt_template | llm | parser
 
+    res = chain.invoke({
+        "structured_resume": structured_resume,
+        "job_description": job_description,
+        "issues": issues
+    })
     return res
+
+# async def call_llm(prompt: str) -> Dict:
+
+   
+    
+#     # chain = prompt | llm | parser
+
+#     # res = chain.invoke()
+#     print(res)
+
+#     return res
     # """
     # Replace this with Gemini / OpenAI / Anthropic / local model call.
     # This function must return a Python dict.
@@ -117,8 +139,9 @@ async def call_llm(prompt: str) -> Dict:
     # }
 
 
-async def rewrite_resume(structured_resume: Dict, job_description: str, issues: Dict) -> Dict:
-    prompt = build_rewrite_prompt(structured_resume, job_description, issues)
-    rewritten = await call_llm(prompt)
-
+async def rewrite_resume(structured_resume, job_description, issues):
+    rewritten = build_rewrite_prompt(structured_resume, job_description, issues)
+    # print(prompt,"PROMOPTY")
+    # rewritten = await call_llm(prompt)
+    print(rewritten,"RWRTN")
     return rewritten
