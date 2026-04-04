@@ -126,7 +126,7 @@ def ats_quality_check(structured_resume: Dict, raw_resume_text: str, job_descrip
         "action_verb_issues": action_verb_issues,
         "achievement_issues": achievement_issues,
         "formatting_issues": formatting_issues,
-        "spelling_grammar_note": spelling_grammar_note,
+        # "spelling_grammar_note": spelling_grammar_note,
         "overall_issues_count": (
             len(missing_sections)
             + len(missing_keywords)

@@ -1,5 +1,5 @@
 from pydantic import BaseModel, EmailStr
-from typing import List, Optional
+from typing import List, Optional,Dict
 
 
 class ExperienceItem(BaseModel):
@@ -24,3 +24,31 @@ class StructuredResume(BaseModel):
     projects: List[ProjectItem] = []
     education: List[str] = []
     certifications: List[str] = []
+
+
+# Schema for Resume rewriting 
+from pydantic import BaseModel
+from typing import List
+
+# class IssuesModel(BaseModel):
+#     issues: List[str]
+#     suggestions: List[str]
+#     strengths: List[str]
+
+class Project(BaseModel):
+    name: str
+    description: str
+    tasks: List[str]
+
+# class ResumeModel(BaseModel):
+#     name: str
+#     email: str
+#     phone: str
+#     linkedin: str
+#     summary: str
+#     projects: List[Project]
+
+class RewriteRequest(BaseModel):
+    structured_resume: Dict
+    job_description: str
+    issues: Dict
